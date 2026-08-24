@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalmudGame — עיר חסידית ולימוד גמרא</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- ══════════ AUTH SCREEN ══════════ -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <h1>🏘️ TalmudGame</h1>
+      <p class="subtitle">למד גמרא • בנה עיר • הרווח זוזים</p>
+
+      <!-- Register -->
+      <div id="register-panel">
+        <form id="register-form">
+          <div class="form-group">
+            <label for="reg-email">כתובת אימייל</label>
+            <input type="email" id="reg-email" required placeholder="your@email.com" dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label for="reg-password">סיסמה</label>
+            <input type="password" id="reg-password" required minlength="6" />
+          </div>
+          <div class="form-group">
+            <label for="reg-firstname">שם פרטי</label>
+            <input type="text" id="reg-firstname" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-lastname">שם משפחה</label>
+            <input type="text" id="reg-lastname" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-username">שם משתמש (ציבורי)</label>
+            <input type="text" id="reg-username" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-security-q">שאלת אבטחה</label>
+            <input type="text" id="reg-security-q" value="מה שם העיר שבה נולדת?" />
+          </div>
+          <div class="form-group">
+            <label for="reg-security-a">תשובת אבטחה</label>
+            <input type="text" id="reg-security-a" required />
+          </div>
+          <button type="submit" class="btn btn-gold">הרשמה</button>
+          <p id="register-error" class="error-msg hidden"></p>
+        </form>
+        <button class="link-btn" id="show-login">כבר יש לך חשבון? התחבר</button>
+      </div>
+
+      <!-- Login -->
+      <div id="login-panel" class="hidden">
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">אימייל</label>
+            <input type="email" id="login-email" required dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label for="login-password">סיסמה</label>
+            <input type="password" id="login-password" required />
+          </div>
+          <button type="submit" class="btn btn-gold">התחבר</button>
+          <p id="login-error" class="error-msg hidden"></p>
+        </form>
+        <button class="link-btn" id="show-reset">שכחת סיסמה?</button>
+        <button class="link-btn" id="show-register">אין לך חשבון? הירשם</button>
+      </div>
+
+      <!-- Password Reset -->
+      <div id="reset-panel" class="hidden">
+        <form id="reset-form">
+          <div class="form-group">
+            <label for="reset-email">אימייל</label>
+            <input type="email" id="reset-email" required dir="ltr" />
+          </div>
+          <div class="form-group">
+            <label for="reset-answer">תשובת אבטחה</label>
+            <input type="text" id="reset-answer" required />
+          </div>
+          <div class="form-group">
+            <label for="reset-new-password">סיסמה חדשה</label>
+            <input type="password" id="reset-new-password" required minlength="6" />
+          </div>
+          <button type="submit" class="btn btn-gold">איפוס סיסמה</button>
+          <p id="reset-error" class="error-msg hidden"></p>
+        </form>
+        <button class="link-btn" id="back-to-login">חזרה להתחברות</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Verification Timer -->
+  <div id="verification-overlay" class="verification-overlay hidden">
+    <div class="verification-box">
+      <div class="spinner-gold"></div>
+      <h3>מאמת הרשמה...</h3>
+      <p>נא להמתין 15–20 שניות לאימות המערכת</p>
+      <div class="progress-bar-track">
+        <div id="verify-progress" class="progress-bar-fill"></div>
+      </div>
+      <p id="verify-status" class="verify-status">בודק זמינות שם משתמש...</p>
+    </div>
+  </div>
+
+  <!-- Welcome Modal -->
+  <div id="welcome-modal" class="welcome-modal hidden">
+    <div class="welcome-content">
+      <h2>אשריך שזכית להיכנס להיכלא דאורייתא!</h2>
+      <div class="player-info">
+        <p>שלום, <strong id="welcome-name"></strong>!</p>
+        <span id="welcome-rank" class="rank-badge"></span>
+        <p id="welcome-key" style="margin-top:0.75rem;font-size:0.9rem;"></p>
+      </div>
+      <button id="start-learning-btn" class="btn btn-gold btn-glow">התחל ללמוד ✨</button>
+    </div>
+  </div>
+
+  <!-- ══════════ GAME SCREEN ══════════ -->
+  <div id="game-screen">
+    <header class="game-hud">
+      <div class="hud-left">
+        <span id="hud-name" class="hud-player-name">שחקן</span>
+        <span id="hud-rank" class="hud-rank">דרגה 1</span>
+      </div>
+      <div class="xp-bar-container">
+        <div class="xp-bar-track">
+          <div id="xp-bar-fill" class="xp-bar-fill"></div>
+        </div>
+        <div class="micro-xp-bar-track">
+          <div id="micro-xp-bar-fill" class="micro-xp-bar-fill"></div>
+        </div>
+        <div id="xp-label" class="xp-bar-label">XP: 0 / 3</div>
+      </div>
+      <div class="hud-right">
+        <div class="zuzim-counter">
+          <span class="zuzim-icon">🪙</span>
+          <span id="hud-zuzim">0</span>
+          <span>זוז</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="game-main">
+      <nav class="game-nav">
+        <button class="nav-btn" data-panel="town">🏘️ העיר</button>
+        <button class="nav-btn" data-panel="learning">📜 לימוד</button>
+        <button class="nav-btn" data-panel="beit-midrash">🕍 בית מדרש</button>
+      </nav>
+
+      <div class="game-content">
+        <!-- Town Panel -->
+        <div id="panel-town" class="panel">
+          <div id="town-canvas-container">
+            <canvas id="town-canvas"></canvas>
+            <div class="town-hint">לחץ על בית המדרש לכניסה • גלול לזום • גרור לסיבוב</div>
+            <div class="town-controls">
+              <button id="build-house-btn" class="btn btn-gold" style="width:auto;">🏠 בנה בית</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Learning Panel -->
+        <div id="panel-learning" class="panel">
+          <div class="learning-panel">
+            <h2>📜 מסכת ברכות — דף ב.</h2>
+            <div id="learning-cards"></div>
+          </div>
+        </div>
+
+        <!-- Beit Midrash Interior -->
+        <div id="panel-beit-midrash" class="panel">
+          <div class="beit-midrash-interior">
+            <h2>🕍 בית המדרש — חנות Judaica</h2>
+            <p style="text-align:center;color:#666;">רכוש פריטים להגברת ייצור Micro-XP (+5 לדקה לכל פריט)</p>
+            <div id="judaica-grid" class="judaica-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Modal -->
+  <div id="video-modal" class="video-modal hidden">
+    <div class="video-modal-content">
+      <video id="story-video" controls></video>
+      <button id="close-video" class="btn btn-outline" style="margin-top:0.75rem;width:100%;">סגור</button>
+    </div>
+  </div>
+
+  <!-- Admin Overlay -->
+  <div id="admin-overlay" class="admin-overlay hidden">
+    <div id="admin-login-view">
+      <div class="admin-panel">
+        <h2>🔒 כניסת מנהל</h2>
+        <form id="admin-login-form">
+          <div class="form-group">
+            <label for="admin-password">סיסמת מנהל</label>
+            <input type="password" id="admin-password" required />
+          </div>
+          <button type="submit" class="btn btn-gold">כניסה</button>
+          <p id="admin-login-error" class="error-msg"></p>
+        </form>
+        <button class="link-btn" id="admin-close">סגור</button>
+      </div>
+    </div>
+    <div id="admin-panel-view" class="hidden">
+      <div class="admin-panel">
+        <h2>⚙️ פאנל מנהל</h2>
+        <div class="admin-tabs">
+          <button class="admin-tab active" data-tab="players">שחקנים</button>
+          <button class="admin-tab" data-tab="content">תוכן</button>
+        </div>
+        <div class="admin-tab-content" data-tab="players">
+          <div class="admin-form">
+            <div class="form-group">
+              <label>אימייל שחקן</label>
+              <input type="email" id="admin-player-email" dir="ltr" />
+            </div>
+            <div class="form-group">
+              <label>זוזים</label>
+              <input type="number" id="admin-player-zuzim" />
+            </div>
+            <div class="form-group">
+              <label>נקודות XP</label>
+              <input type="number" id="admin-player-xp" />
+            </div>
+            <div class="form-group">
+              <label>רמה</label>
+              <input type="number" id="admin-player-level" min="1" max="70" />
+            </div>
+            <button id="admin-save-player" class="btn btn-gold">שמור</button>
+            <p id="admin-save-msg"></p>
+          </div>
+        </div>
+        <div class="admin-tab-content hidden" data-tab="content">
+          <p style="color:#666;font-size:0.9rem;">ניהול תוכן גמרא — ערוך ישירות ב-Google Sheets או הוסף שורות דרך API.</p>
+        </div>
+        <button class="link-btn" id="admin-close-2" onclick="document.getElementById('admin-overlay').classList.add('hidden')">סגור</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
